@@ -1,0 +1,29 @@
+[
+  {
+    "n": 10,
+    "iterations": 1,
+    "width": null,
+    "depth": null,
+    "two_qubit_gates": null,
+    "status": "failed",
+    "error": "\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated by a non-permutation operation inside the 'within' block.\n\t\tat ipynb cell line 155 character 47\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated inside the 'apply' block.\n\t\tat ipynb cell line 156 character 33\n\nError identifier: EDE16C383-96B9-4496-9AEA-C0D7B40CADD6.\nIf you need further assistance, please reach out on our Community Slack channel at: https://short.classiq.io/join-slack or open a support ticket at: https://classiq-community.freshdesk.com/support/tickets/new"
+  },
+  {
+    "n": 12,
+    "iterations": 1,
+    "width": null,
+    "depth": null,
+    "two_qubit_gates": null,
+    "status": "failed",
+    "error": "\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated by a non-permutation operation inside the 'within' block.\n\t\tat ipynb cell line 155 character 47\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated inside the 'apply' block.\n\t\tat ipynb cell line 156 character 33\n\nError identifier: EBD593C0C-61BC-4F63-AB2F-AADF84FF68B7.\nIf you need further assistance, please reach out on our Community Slack channel at: https://short.classiq.io/join-slack or open a support ticket at: https://classiq-community.freshdesk.com/support/tickets/new"
+  },
+  {
+    "n": 14,
+    "iterations": 1,
+    "width": null,
+    "depth": null,
+    "two_qubit_gates": null,
+    "status": "failed",
+    "error": "\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated by a non-permutation operation inside the 'within' block.\n\t\tat ipynb cell line 155 character 47\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated inside the 'apply' block.\n\t\tat ipynb cell line 156 character 33\n\nError identifier: ECA40FBE7-7ED8-4532-A42F-8511D3CA5AF7.\nIf you need further assistance, please reach out on our Community Slack channel at: https://short.classiq.io/join-slack or open a support ticket at: https://classiq-community.freshdesk.com/support/tickets/new"
+  }
+]

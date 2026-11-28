@@ -1,0 +1,59 @@
+{
+  "final_shots": 1000,
+  "P_feasible": 0.109,
+  "P_optimal": 0.003,
+  "best_bits": "11010100000000",
+  "best_margin_kEUR": 15777.999999999975,
+  "gap_to_discrete": 0.0,
+  "estimated_final_shots_90": 767,
+  "method": "Classiq QAOA",
+  "plan_qubits": 10,
+  "N": 1024,
+  "p": 1,
+  "seed": 7,
+  "training_evaluations": 12,
+  "training_shots": 1200,
+  "total_shots": 2200,
+  "found_optimum_any_sample": true,
+  "first_success_job_end_budget": 700,
+  "any_sample_best": {
+    "final_shots": 2200,
+    "P_feasible": 0.11681818181818182,
+    "P_optimal": 0.0022727272727272726,
+    "best_bits": "11010100000000",
+    "best_margin_kEUR": 15777.999999999975,
+    "gap_to_discrete": 0.0,
+    "estimated_final_shots_90": 1012
+  },
+  "params": [
+    4.052126673725228,
+    2.7239216655830414
+  ],
+  "synthesis_seconds": 22.375628044999758,
+  "wall_seconds": 121.0517034479999,
+  "resources": {
+    "width": 23,
+    "depth": 1429,
+    "count_ops": {
+      "cx": 1178,
+      "t": 278,
+      "tdg": 270,
+      "u2": 238,
+      "u": 195,
+      "u3": 153,
+      "rz": 100,
+      "u1": 32,
+      "x": 30,
+      "s": 25,
+      "h": 22,
+      "p": 21,
+      "rx": 10
+    },
+    "two_qubit_gates": 1178,
+    "unclassified_operations": []
+  },
+  "objective_preprocessing": "256 upstream quality cases -> Boolean cubes",
+  "classical_LP_calls": 0,
+  "optimizer_success": false,
+  "optimizer_message": "Return from COBYLA because the objective function has been evaluated MAXFUN times."
+}

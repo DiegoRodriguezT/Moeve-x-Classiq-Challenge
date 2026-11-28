@@ -1,10 +1,10 @@
 {
   "final_shots": 1000,
-  "P_feasible": 0.12,
+  "P_feasible": 0.133,
   "P_optimal": 0.0,
-  "best_bits": "11010000000000",
-  "best_margin_kEUR": 14877.999999999982,
-  "gap_to_discrete": 0.05704145012042047,
+  "best_bits": "11001100000000",
+  "best_margin_kEUR": 11537.999999999985,
+  "gap_to_discrete": 0.2687286094562046,
   "estimated_final_shots_90": null,
   "method": "Classiq QAOA",
   "plan_qubits": 10,
@@ -14,23 +14,23 @@
   "training_evaluations": 12,
   "training_shots": 1200,
   "total_shots": 2200,
-  "found_optimum_any_sample": true,
-  "first_success_job_end_budget": 500,
+  "found_optimum_any_sample": false,
+  "first_success_job_end_budget": null,
   "any_sample_best": {
     "final_shots": 2200,
-    "P_feasible": 0.12318181818181818,
-    "P_optimal": 0.00045454545454545455,
-    "best_bits": "11010100000000",
-    "best_margin_kEUR": 15777.999999999975,
-    "gap_to_discrete": 0.0,
-    "estimated_final_shots_90": 5065
+    "P_feasible": 0.12136363636363637,
+    "P_optimal": 0.0,
+    "best_bits": "11010001000000",
+    "best_margin_kEUR": 15277.999999999982,
+    "gap_to_discrete": 0.0316896945113445,
+    "estimated_final_shots_90": null
   },
   "params": [
-    4.727590651355011,
-    3.618680285825393
+    3.9125169960160817,
+    2.8176861331748277
   ],
-  "synthesis_seconds": 23.80702997899789,
-  "wall_seconds": 85.66646515699904,
+  "synthesis_seconds": 22.227481720998185,
+  "wall_seconds": 83.1102570830044,
   "resources": {
     "width": 23,
     "depth": 1429,

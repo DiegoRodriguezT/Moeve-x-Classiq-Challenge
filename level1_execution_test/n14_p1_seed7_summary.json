@@ -1,10 +1,10 @@
 {
   "final_shots": 100,
-  "P_feasible": 0.39,
+  "P_feasible": 0.41,
   "P_optimal": 0.0,
-  "best_bits": "11001011100011",
-  "best_margin_kEUR": 12198.999999999989,
-  "gap_to_discrete": 0.2778380724983717,
+  "best_bits": "11000110100110",
+  "best_margin_kEUR": 10201.99999999999,
+  "gap_to_discrete": 0.3960573830337231,
   "estimated_final_shots_90": null,
   "method": "Classiq QAOA",
   "plan_qubits": 14,
@@ -18,19 +18,19 @@
   "first_success_job_end_budget": null,
   "any_sample_best": {
     "final_shots": 300,
-    "P_feasible": 0.2966666666666667,
+    "P_feasible": 0.31333333333333335,
     "P_optimal": 0.0,
-    "best_bits": "11001011100011",
-    "best_margin_kEUR": 12198.999999999989,
-    "gap_to_discrete": 0.2778380724983717,
+    "best_bits": "11010100000011",
+    "best_margin_kEUR": 16002.999999999975,
+    "gap_to_discrete": 0.05264715748761787,
     "estimated_final_shots_90": null
   },
   "params": [
-    5.34789252723659,
-    4.123878843600249
+    4.903430190802367,
+    4.399116353909731
   ],
-  "synthesis_seconds": 0.0,
-  "wall_seconds": 967.4913655420023,
+  "synthesis_seconds": 6.189627706997271,
+  "wall_seconds": 962.9944721139982,
   "resources": {
     "width": 14,
     "depth": null,
@@ -45,5 +45,5 @@
   "optimizer_message": "Return from COBYLA because the objective function has been evaluated MAXFUN times.",
   "phase_encoding": "exact reward-table Walsh/Gray CX-RZ phase",
   "phase_preprocessing_evaluations": 16384,
-  "phase_preprocessing_seconds": 0.08441053299975465
+  "phase_preprocessing_seconds": 0.08392972600267967
 }

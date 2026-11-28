@@ -1,134 +1,134 @@
 [
   {
     "evaluation":1,
-    "cost":-0.06373,
+    "cost":-0.0695498,
     "shots_cumulative":100,
     "params":[
       3.9275906514,
       2.8186802858
     ],
-    "P_feasible":0.12,
+    "P_feasible":0.13,
     "P_optimal":0.0
   },
   {
     "evaluation":2,
-    "cost":-0.0777958,
+    "cost":-0.0421822,
     "shots_cumulative":200,
     "params":[
       4.7275906514,
       2.8186802858
     ],
-    "P_feasible":0.14,
+    "P_feasible":0.08,
     "P_optimal":0.0
   },
   {
     "evaluation":3,
-    "cost":-0.1017114,
+    "cost":-0.0686306,
     "shots_cumulative":300,
     "params":[
-      4.7275906514,
+      3.9275906514,
       3.6186802858
     ],
-    "P_feasible":0.19,
+    "P_feasible":0.13,
     "P_optimal":0.0
   },
   {
     "evaluation":4,
-    "cost":-0.0837506,
+    "cost":-0.0407092,
     "shots_cumulative":400,
     "params":[
-      5.1331596245,
-      4.3082553782
+      3.1280415089,
+      2.7918256997
     ],
-    "P_feasible":0.16,
+    "P_feasible":0.08,
     "P_optimal":0.0
   },
   {
     "evaluation":5,
-    "cost":-0.0976006,
+    "cost":-0.059959,
     "shots_cumulative":500,
     "params":[
-      4.3459949052,
-      3.7386164626
-    ],
-    "P_feasible":0.18,
-    "P_optimal":0.01
-  },
-  {
-    "evaluation":6,
-    "cost":-0.0598838,
-    "shots_cumulative":600,
-    "params":[
-      4.7399245119,
-      3.4642527109
+      4.3273883059,
+      2.805958832
     ],
     "P_feasible":0.11,
     "P_optimal":0.0
   },
   {
+    "evaluation":6,
+    "cost":-0.0711974,
+    "shots_cumulative":600,
+    "params":[
+      3.9251271524,
+      2.7412598029
+    ],
+    "P_feasible":0.13,
+    "P_optimal":0.0
+  },
+  {
     "evaluation":7,
-    "cost":-0.0271276,
+    "cost":-0.0460038,
     "shots_cumulative":700,
     "params":[
-      4.8048044388,
-      3.6248472161
+      3.8060260933,
+      2.6421894354
     ],
-    "P_feasible":0.05,
+    "P_feasible":0.09,
     "P_optimal":0.0
   },
   {
     "evaluation":8,
-    "cost":-0.0517976,
+    "cost":-0.0571876,
     "shots_cumulative":800,
     "params":[
-      4.5755681098,
-      3.6484988514
+      4.0789026096,
+      2.7224686147
     ],
-    "P_feasible":0.1,
+    "P_feasible":0.11,
     "P_optimal":0.0
   },
   {
     "evaluation":9,
-    "cost":-0.1010338,
+    "cost":-0.0847844,
     "shots_cumulative":900,
     "params":[
-      4.7887034056,
-      3.6662747316
+      3.912516996,
+      2.8176861332
     ],
-    "P_feasible":0.2,
+    "P_feasible":0.16,
     "P_optimal":0.0
   },
   {
     "evaluation":10,
-    "cost":-0.065499,
+    "cost":-0.0751832,
     "shots_cumulative":1000,
     "params":[
-      4.7183740266,
-      3.6305147198
+      3.8821401218,
+      2.8889409261
     ],
-    "P_feasible":0.12,
+    "P_feasible":0.14,
     "P_optimal":0.0
   },
   {
     "evaluation":11,
-    "cost":-0.0518276,
+    "cost":-0.0321276,
     "shots_cumulative":1100,
     "params":[
-      4.7459380157,
-      3.5949447803
+      3.8987185647,
+      2.8118036768
     ],
-    "P_feasible":0.1,
+    "P_feasible":0.06,
     "P_optimal":0.0
   },
   {
     "evaluation":12,
-    "cost":-0.0210938,
+    "cost":-0.0645992,
     "shots_cumulative":1200,
     "params":[
-      4.7157228986,
-      3.6095066037
+      3.9405118216,
+      2.8284699053
     ],
-    "P_feasible":0.04,
+    "P_feasible":0.12,
     "P_optimal":0.0
   }
 ]

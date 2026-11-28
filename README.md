@@ -1,287 +1,298 @@
-<p align="center">
-  <img src="assets/moeve-logo.png" alt="Moeve" height="46" align="middle">
-  &emsp;&emsp;&emsp;
-  <img src="assets/classiq-logo.png" alt="Classiq" height="40" align="middle">
-</p>
+# Quantum refinery planning
 
-# Quantum Madrid Hackathon 2026: Moeve × Classiq Challenge
-*"A refinery plan is a long chain of small, connected decisions. Quantum computers will not make that chain simpler, but they may search it differently." (Moeve × Classiq Team)*
-<br>
+A Moeve × Classiq hackathon project studying how refinery operating decisions map to qubits, how nonlinear processing affects feasibility, and how a classical blending LP changes the quantum search space.
 
-So you fancy taking on the **Moeve × Classiq Refinery Planning** challenge? We welcome you with open arms.<br>
+The project includes exact classical references, random search, simulated annealing, shallow CVaR-VQE and table-phase QAOA. The strongest Intermediate result is the mixed-integer operating mode `11100100111`, with an officially checked margin of **20,612.12 kEUR**. Both classical and quantum methods find this mode. **We do not claim an end-to-end quantum speedup.**
 
-You will plan a small refinery: which crudes to buy, how to set the distillation cut temperatures,
-how hard to run a desulphurization unit, and how to split a shared blending tank between products, so that
-every product is on spec and the margin is maximal. You will solve it **classically** and with **quantum
-algorithms** (QAOA and Grover search) on the Classiq platform, combine **integer and continuous decisions**,
-handle a **nonlinear process unit**, and find out what a real planning problem costs on a quantum computer.
+This README describes the implementation and run order. The [original challenge specification](docs/challenge_reference.md) preserves the event's requirements. Recorded outputs support the results below; a notebook that can run an experiment is not evidence that the experiment has run.
 
-The data comes from Moeve's fictional *Refinery Horizon* case, reduced to simulator size. The math is
-the same kind: discrete operating decisions on top of **nonconvex pooling** (blend quality = composition × flow)
-and a **nonlinear hydrotreater model**.
+## 1. Repository layout
 
-## At a Glance
+Keep the notebooks at the repository root, beside `refinery.py`. The evaluator loads instance files from the `data` directory beside that module.
 
-| Level | What you do | Instance | Plan qubits | Status |
-|---|---|---|---|---|
-| **0 · Baselines** | Solve it classically: exact, continuous, heuristic | `easy` | none | Required |
-| **1 · Easy** | Solve it with QAOA and/or Grover search | `easy` | 14 | Required |
-| **2 · Intermediate** | Add a nonlinear unit (Diesel HDS); fully discrete **or** mixed-integer | `intermediate` | 17 or 11 | Recommended |
-| **3 · Full-on** | 3a: a bigger plant. 3b: Moeve's open challenge on their full case | `full_on`, full case | 22 or 16; 3b: your choice | Open |
+| Path | Role |
+|---|---|
+| `refinery.py` | Official model, decoder, HDS equations, feasibility checks and LP completion |
+| `data/easy.json` | Easy instance and both encodings |
+| `data/intermediate.json` | Intermediate instance, two CDUs and Diesel HDS |
+| `data/full_on.json` | Larger instance for future Level 3 work |
+| `starter.ipynb` | Tour of instances, encodings and evaluator calls |
+| `baselines.ipynb` | Level 0 enumeration, continuous references, heuristic first-hit statistics and extra analyses |
+| `easy_cvar_vqe_benchmark.ipynb` | Easy shallow VQE, matched random/annealing references and shared comparison report |
+| `easy_qaoa_benchmark.ipynb` | Easy QAOA pilot, integrated phase/execution fixes and optional matched benchmark |
+| `intermediate.ipynb` | Main Level 2 QAOA experiment: both classical formulations, HDS analysis, Classiq runs and numerical-twin repetitions |
+| `level2_submission.ipynb` | Recorded Level 2b shallow-VQE submission and reproducibility appendix |
+| `level2_submission.md` | Written snapshot of the shallow-VQE experiment; it predates the separate Intermediate QAOA results |
+| `1-2.md` | Implementation notes for the Intermediate QAOA route |
+| `level1_width_fix.py`, `level1_execution_fix.py` | Historical utilities; the cleaned Easy QAOA notebook integrates their relevant code |
+| `docs/challenge_reference.md` | Archived event specification, including deliverables and evaluation criteria |
 
-**Your steps:** set up the Classiq SDK and run `starter.ipynb` ([Working Environment](#working-environment)), work through
-the levels in order (a solid Level 1 is worth more than a shaky Level 3), then **explain** where quantum helps, where it
-does not, and why. Honest negative results score well. Each level has a **Go further** list of optional extensions at the same difficulty.
+Downloaded filenames may contain `(1)`. Rename them to the canonical names above when assembling the repository. Do not overwrite a newer experiment just to remove a suffix. The JSON instance files must come from the challenge repository; they are not generated by these notebooks.
 
-**Original ideas and approaches are highly welcome.** Your own formulations, encodings, algorithms or decompositions are welcome at any level, as long as you benchmark them like the rest.
+## 2. Setup
 
-## A Refinery in 60 Seconds
-1. A refinery buys **crude oils**. They differ in price, sulphur content and how much diesel they contain.
-2. The **distillation column (CDU)** separates each crude by boiling point into cuts: light products, diesel (**ADO**) and heavy residue.
-3. The **cut temperature** is a dial. Material near the diesel/residue border (the **swing cut**) goes up into diesel or down into residue. More diesel, but dirtier diesel.
-4. Diesel from all crudes is mixed in **one tank (pool)**. Everything leaving the tank has the same quality, so one sour crude spoils all of it.
-5. A **hydrotreater (HDS)** removes sulphur from the pool. Harder operation (higher **severity**) removes more, but costs more and loses some product.
-6. **Blending** turns the pool (plus a clean imported component) into products that must meet their **specs**. Profit = sales minus crude, import and processing costs.
+Use the working hackathon/Classiq environment if one is already available. Do not replace its SDK just to match another machine's version. The supplied notebooks reflect more than one SDK environment, so record the environment used for each run.
 
-## The Problem
+For a new local environment, use a Python version supported by the challenge, then install the notebook dependencies:
+
+```bash
+python -m venv .venv
+```
+
+Activate with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in Windows PowerShell. Then run:
+
+```bash
+python -m pip install classiq numpy scipy pandas matplotlib sympy jupyterlab ipykernel
+python -m ipykernel install --user --name refinery-hackathon --display-name "Refinery Hackathon"
+python -m jupyterlab
+```
+
+Select the new kernel and open the repository root. Verify the evaluator and data before submitting jobs:
+
+```python
+import refinery as rf
+
+for name in ("easy", "intermediate"):
+    instance = rf.load_instance(name)
+    print(name,
+          rf.num_qubits(instance, mode="discrete"),
+          rf.num_qubits(instance, mode="mixed_integer"))
+```
+
+Expected sizes are Easy **14 / 8** and Intermediate **17 / 11**, in discrete/mixed order. An Easy 10- or 12-bit restriction is a different experiment from an Intermediate mixed-integer run.
+
+### Classiq authentication
+
+Classical cells need no Classiq login. Quantum synthesis and sampling require an authenticated account and the event's backend configuration.
+
+`intermediate.ipynb` contains the hackathon's development-host configuration before its Classiq imports. For local use, apply those same event-provided environment settings **before importing Classiq**, then call `classiq.authenticate()` in that configured process. An unset local environment may otherwise authenticate against a different host. Do not copy credentials into this repository. The configured notebook uses `SimSynthesisConfig` for its event SDK/backend combination.
+
+Inspect execution switches before running a notebook. Several uploaded benchmark copies have their switches enabled. `intermediate.ipynb` submits synthesis and sampling jobs directly when those cells run; it has no global dry-run switch. Use selective cell execution for its classical-only stages.
+
+## 3. Pipeline at a glance
 
 ```mermaid
-flowchart LR
-    A[Crude A<br/>light sweet] --> CDU
-    B[Crude B<br/>medium sweet<br/>Full-on only] -.-> CDU
-    C[Crude C<br/>medium sour] --> CDU
-    CDU[Distillation<br/>CDU-1, CDU-2] -->|light cuts| L[Light products]
-    CDU -->|ADO + swing cut| POOL((Distillate pool<br/>perfect mixing))
-    CDU -->|residue - swing cut| RES[Atmospheric residue]
-    POOL --> HDS[Diesel HDS<br/>Level 2+]
-    HDS --> PD[Premium Diesel]
-    HDS --> SD[Standard Diesel]
-    HDS --> HC[Hydrocracker]
-    IMP[Imported component] --> PD
+flowchart TD
+    A[Load instance and encoding] --> B[Enumerate classical references]
+    B --> C[Classical search benchmarks]
+    B --> D[Quantum experiment]
+    D --> E[Decode measured operating choices]
+    E --> F[Evaluate or complete with LP]
+    C --> G[Official feasibility validation]
+    F --> G
+    G --> H[Quality, effort and resource reports]
 ```
 
-- **Cut temperature *T*** (345–375 °C) sends a fraction **α = (T − 345)/30** of the 5% **swing cut** up into ADO.
-- **Pool:** a perfect mixer, so every outlet has the **same quality**. Quality = composition × flow: this is the hard (bilinear) part.
-- **Diesel HDS** (Levels 2 and 3): treats the whole pool, or is bypassed ([model below](#the-diesel-hds-a-nonlinear-conversion-unit-levels-2-and-3)).
-- **Margin** = revenue − crude, import, CDU and HDS costs (kEUR).
+QAOA with a table phase also needs a separate preprocessing branch: enumerate objective values, compute Walsh coefficients, compile the parity circuit, then synthesize. That table construction is already a classical enumeration and must be charged separately.
 
-### Data (flows in kt per 30 days, prices in EUR/t)
+### Choose the evaluation path explicitly
 
-| Crude | Price | Available | Light products¹ | ADO core | W_KA² | W_AR (swing) | Residue core | Cetane: ADO core · K/A swing · A/R swing | S% `easy` | S% `intermediate`, `full_on` (Moeve) | CDUs |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| A light sweet | 485 | 180 | 0.500 | 0.225 | 0.04 | 0.05 | 0.185 | 54 · 50 · 43 | 0.12 · 0.15 · 0.60 | **0.60 · 1.00 · 5.00** | CDU-1 |
-| B medium sweet | 458 | 220 | 0.440 | 0.235 | 0.04 | 0.05 | 0.235 | 52 · 48 · 42 | 0.20 · 0.24 · 0.90 | **1.43 · 1.69 · 5.81** | CDU-1 or CDU-2 |
-| C medium sour | 425 | 260 | 0.380 | 0.225 | 0.04 | 0.05 | 0.305 | 49 · 46 · 40 | 0.45 · 0.42 · 1.40 | **5.20 · 6.50 · 14.00** | CDU-1 or CDU-2 |
-
-**Intermediate and Full-on (Levels 2 and 3) are calibrated by Moeve** so that running the HDS hard pays off: the crudes are much more sulphurous there (last S% column), crude C may run on CDU-1 or CDU-2, and CDU-1 is smaller (see below). Cetane, yields and prices are the same in all levels.
-
-¹ Yields are mass fractions of the crude F. Light = (light + ½·W_KA)·F; ADO = (ADO core + ½·W_KA + α·W_AR)·F; residue = (residue core + (1 − α)·W_AR)·F.
-² The kerosene/ADO swing is fixed at 50/50.
-
-| Unit | `easy` | `intermediate`, `full_on` (Moeve) |
+| Candidate type | Code path | Interpretation |
 |---|---|---|
-| CDU-1 | capacity 300 kt, 5 EUR/t | capacity **180 kt**, 5 EUR/t |
-| CDU-2 | not used | capacity 260 kt, **5.5 EUR/t** |
-| Diesel HDS | not used | capacity **90 kt**, cost and sulphur removal per the model below |
+| Fully discrete bitstring | `rf.decode(instance, bits)` then `rf.evaluate(instance, plan)` | All encoded decisions remain on the supplied grid |
+| Mixed-integer bitstring | `rf.complete_plan(instance, bits)` | Upstream decisions are discrete; the routine optimizes downstream blending/import |
+| Continuous upstream candidate | Construct `rf.Plan(...)`, then call `complete_plan` | Numerical relaxation/reference search; distinct from the encoded search problem |
 
-| Product | Value | Rule |
+Use variables in the repository's encoding order, most-significant bit first within each variable. In parsed quantum arrays, the notebooks take `x[0]` as the first canonical bit. Do not reverse raw count strings by guesswork, reuse Easy optima for Intermediate, or pad an 11-bit Intermediate state to 14 bits.
+
+## 4. Stage A: model and classical baselines
+
+1. Run `starter.ipynb` to inspect feeds, product specifications, encoding order and LP completion.
+2. Run `baselines.ipynb` for Easy enumeration and feasibility counts.
+3. Compute mixed and continuous references. Keep the best officially feasible plan as well as its value.
+4. Run repeated random search and annealing to estimate first-hit effort.
+5. Optionally run the grid-resolution and landscape analyses. These cost more than the basic reference calculation.
+
+Recorded Easy references:
+
+| Quantity | Recorded result |
+|---|---:|
+| Discrete plans / feasible plans | 16,384 / 3,184 |
+| Unique discrete optimum | 16,892.33 kEUR |
+| Best mixed completion | 17,444.26 kEUR |
+| Best continuous solution, broader physical ranges | 19,195.87 kEUR |
+| Best continuous solution, encoding ranges | 19,037.54 kEUR |
+| Observed same-range resolution gap | 11.27% |
+| Annealing empirical 90th-percentile first-hit effort | 322 evaluations, bootstrap interval 313–335 |
+| Uniform random theoretical 90%-success budget | 37,725 draws |
+
+Numerical continuous searches do not certify a global optimum. The approximately 12.00% gap to the broader continuous reference includes both grid resolution and narrower encoding ranges. The 11.27% same-range comparison separates the range effect, but still uses a numerical reference. Annealing's tuned first-hit statistic excludes tuning cost; its cached study also constructs a full lookup table for measurement efficiency.
+
+## 5. Stage B: Easy quantum experiments
+
+### Shallow CVaR-VQE
+
+Use `easy_cvar_vqe_benchmark.ipynb` as the main shallow-circuit experiment. Its circuit proposes a distribution using parameterized RY rotations and a CX chain. The official evaluator scores measured plans classically. CVaR aggregates the best-cost tail; all shots still count.
+
+For the matched section:
+
+```python
+RUN_MATCHED_BENCHMARK = True
+COLLECT_MATCHED_METRICS = True
+```
+
+Keep `RUN_LEGACY_EXPERIMENT = False` to avoid repeating the earlier pilot. The shared full-grid configuration uses seeds `(7, 19, 42)`, **6,000 shots per seed**, including 3,200 training, 800 confirmation and 2,000 final shots. It also runs random search and tuned annealing with the same logical candidate budget.
+
+### QAOA
+
+`easy_qaoa_benchmark.ipynb` integrates the two historical fix scripts. The active phase implementation uses a full reward table and a Walsh/Gray CX–RZ network. It saves width by avoiding arithmetic workspace, at the expense of table construction and circuit depth.
+
+Use its matching `RUN_MATCHED_BENCHMARK` and `COLLECT_MATCHED_METRICS` switches for comparable full-grid runs. Keep earlier `RUN_QUANTUM` and `RUN_EXTRA_SAMPLING` off when running only the matched section. The recorded 300-shot pilot is not a matched 6,000-shot QAOA result.
+
+The uploaded combined Easy report contains VQE/random/annealing results for three seeds and reports the matched QAOA CSV as missing. Do not infer that the QAOA matched run finished just because its switch is enabled.
+
+### Read the Easy comparison
+
+Use the combined-results section after both notebooks have run from the same root directory. It reads saved CSVs and deduplicates shared classical references. Compare the `all` rows for complete search effort; `final` VQE rows still benefit from all earlier training. A 2,000-draw random prefix is only a distribution-size diagnostic, not a matched complete optimization run.
+
+The recorded VQE and random search each found the Easy optimum in two of three full-budget runs; tuned annealing did so in all three. Three seeds are a pilot and do not certify 90% reliability.
+
+## 6. Stage C: Intermediate shallow VQE + LP
+
+`level2_submission.ipynb` presents the executed 11-qubit hybrid experiment and retains the underlying workflow in its appendix. Its opening tables reproduce recorded evidence without new cloud jobs. Its written report is a snapshot of this VQE experiment, not an account of the later QAOA study.
+
+To regenerate the underlying experiment, use its configuration cells deliberately:
+
+1. Enable `RUN_MIXED_REFERENCE` for the 2,048 operating modes. Enable `RUN_DISCRETE_REFERENCE` for the separate 131,072-plan reference.
+2. Enable `RUN_CLASSICAL_BASELINES` for matched random/annealing runs.
+3. Enable `RUN_QUANTUM_SMOKE` for the separate 300-shot check.
+4. Enable `RUN_QUANTUM_BENCHMARK` for the 6,000-shot matched run. Start with `MODES_TO_RUN = ("mixed_integer",)`.
+5. Enable `COLLECT_RESOURCE_METRICS` for a separate request once per distinct circuit.
+
+The bounded cost is `-(0.5 + atan(margin / 100000) / pi)` for feasible candidates and zero otherwise. CVaR uses alpha 0.20. Each run has an independent scoring cache, separate from reference enumeration. This is post-measurement objective evaluation, with no coherent cost oracle and no full reward table used by the optimizer.
+
+The saved matched VQE run found the mixed optimum using 6,000 shots, with width/depth/two-qubit count **11 / 12 / 10**. Uniform random and the supplied bit-flip annealer also found it. Their recorded pipeline times were shorter. Do not compare this bit-flip annealer with the separate physical-neighbor annealer as though they were the same algorithm.
+
+## 7. Stage D: Intermediate QAOA + LP table
+
+`intermediate.ipynb` is the main expanded Level 2 QAOA notebook. Run in this order:
+
+| Notebook section | What it produces | Quantum job? |
 |---|---|---|
-| Premium Diesel | 700 EUR/t | cetane ≥ 55, sulphur ≤ 0.07%, ≤ 140 kt |
-| Standard Diesel | 620 EUR/t | cetane ≥ 49, sulphur ≤ 0.25%, ≤ 180 kt |
-| Hydrocracker feed / light products / residue | 500 / 600 / 320 EUR/t | no specs |
-| Imported component (buy) | 695 EUR/t | cetane 62, sulphur 0.01%; Premium Diesel only; ≤ 50 kt |
+| Initial enumeration | Both discrete and mixed references; arrays `m2a`, `v2a`, `lp`, `v2b` | No |
+| Continuous refinement | A numerical continuous reference with fixed routing/severity cases | No |
+| HDS comparison | Sulphur, yield, cost and diesel output for different severities | No |
+| Walsh/Gray phase and twin | Energy `E`, parity network, state-vector functions and phase check | No |
+| Classiq synthesis/resources | Parameterized programs `qprogs`, measured width/depth/gates | Yes |
+| QAOA run | Sequential p=1,2,3 stages and saved notebook outputs | Yes |
+| Twin benchmark | 100 repeated stochastic runs and quality/first-hit statistics | No new Classiq jobs |
+| Track/scaling export | Formulation comparison and `level2_results/scaling_points.csv` | No |
 
-**Rules:** qualities blend linearly by mass (write specs without division: `Σ m·q ≤ q_max·Σ m`), and apply only to products actually produced. Premium Diesel = premium share × pool + import; Standard Diesel = standard share × pool; the rest goes to the hydrocracker. Purchases ≤ availability; each crude runs on one allowed CDU; loads ≤ capacity.
+### How the nonlinear unit enters
 
-### The Diesel HDS: a nonlinear conversion unit (Levels 2 and 3)
-This is the hydrotreater equation from Moeve's case (Appendix B5), applied to the diesel pool. Feed sulphur `S_in`
-(mass fraction, 0.5% = 0.005), relative load `L = pool feed / capacity` (must be ≤ 1), severity `z` in [0, 1]:
+For fixed upstream choices, `refinery.py` evaluates HDS mass/quality and solves the downstream linear program. The QAOA phase then compiles those results over all **2,048 modes**. This combines the challenge's classical-evaluation option with its discrete-compilation option. It does not compute exponentials and fractional powers coherently on the quantum register.
 
-```
-S_out = S_floor(z) + S_in · f_kinetic(z) · f_hydraulic(L, z) · f_inhibition(S_in)
-f_kinetic    = 0.028 + 0.22·exp(−4.8 z) + 0.070·(z − 0.64)² + 0.035·(z − 0.64)⁴
-f_hydraulic  = 1 + 0.36·L^1.7 + 0.14·L·z + 0.08·(L·z)²
-f_inhibition = 1 + 18·S_in^1.25 + 220·S_in²
-S_floor      = 0.000012·(1 + 0.30·(1 − z)²)
-yield η      = 0.992 − 0.010·z^1.6 − 0.004·L²        (the loss is gas, no value)
-cost         = (10 + 8·z^2.2) EUR per tonne of feed;   cetane is unchanged
-```
+Energy is `-LP_margin / 20000` for feasible modes and `+0.5` otherwise. CVaR uses alpha 0.25. COBYLA trains 15 batches of 100 shots per stage, followed by 1,000 final shots. Three warm-started stages spend **7,500 shots total**. Initialization uses gamma `2*pi` and mixer angle `-0.5`; later stages repeat the previous last layer. These settings were chosen on this instance and their tuning cost is excluded.
 
-Severity is a decision: **bypass** (unit off, no cost) or z ∈ {0, 0.5, 1}. Note that `f_kinetic` is lowest near
-z ≈ 0.64, so more severity is not always better. `refinery.hds_outlet` implements it.
+A three-layer parameterized program serves all sampling stages by setting unused angles to zero. Separately synthesized p=1 and p=2 programs provide resource counts. These are kernel-memory caches in the supplied notebook, not durable exported program files. Save the notebook outputs before restarting the kernel.
 
-### Decisions and encodings
-Every instance comes with two encodings (2 bits per variable unless stated, levels 0 → 3):
+### What the repeated-run numbers mean
 
-| Variable | Levels 0 → 3 | `discrete` | `mixed_integer` |
-|---|---|---|---|
-| `crude_A`, `crude_B`, `crude_C` | 0/60/120/180 kt, 0/70/140/210 kt, 0/80/160/240 kt | qubits | qubits |
-| `cut_temp_A`, `cut_temp_B`, `cut_temp_C` | 345, 355, 365, 375 °C (α = 0, 1/3, 2/3, 1) | qubits | qubits |
-| `cdu_C` (Intermediate, Full-on), `cdu_B` (Full-on); 1 bit each | 0 = CDU-1, 1 = CDU-2 | qubits | qubits |
-| `hds_severity` (Intermediate, Full-on) | bypass, z = 0, 0.5, 1 | qubits | qubits |
-| `premium_share`, `hydrocracker_share` | 0, 1/6, 1/3, 1/2 of the pool (Standard Diesel takes the rest) | qubits | **continuous** in [0, 1] |
-| `import` | 0, 15, 30, 45 kt | qubits | **continuous** in [0, 50] |
+The repeated runs use the exact NumPy state-vector twin and the same finite-shot training protocol. The notebook compares the Classiq final histogram's distance from the exact distribution with the distance expected from finite sampling. This supports consistency for the tested circuit and angles, not universal backend validation.
 
-| Instance | Plant | `discrete` qubits (plans) | `mixed_integer` qubits (operating modes) |
-|---|---|---|---|
-| `easy` | Crudes A, C · CDU-1 | 14 (16,384) | 8 (256) |
-| `intermediate` | Crudes A, C · CDU-1, CDU-2 · Diesel HDS (90 kt), Moeve calibration | 17 (131,072) | 11 (2,048) |
-| `full_on` | Crudes A, B, C · CDU-1, CDU-2 · Diesel HDS (90 kt), Moeve calibration | 22 (4,194,304) | 16 (65,536) |
+The empirical QAOA first-hit 90th percentile is **1,000 shots over 100 twin runs**. The separate Classiq run first observed an optimum in the batch ending at **500 shots** and finished all stages at 7,500 shots. A single first hit is not a 90%-success budget. Repeated-run percentile estimates are empirical and need uncertainty reporting for stronger claims.
 
-In **mixed-integer** mode, the operating mode (crudes, temperatures, CDUs, severity) is on qubits. Once it is fixed,
-the pool's mass and quality are known, so choosing the pool split and import is a small **linear program**.
-`refinery.complete_plan` solves it (about 0.5 ms per call). Trading 6 qubits for one LP per sample is the
-integer + continuous trade-off you will measure.
+### LP accounting for the table route
 
-## Levels
-Every result you report must be checked with `refinery.evaluate` and goes into the [results table](#documentation-requirement); the *Done when* lines assume this.
+The online QAOA optimizer reads `E[sampled_mode]`; it does not solve an LP for every measured mode. Therefore distinguish:
 
-### Level 0 · Baselines (required, classical)
-On `easy`:
-- **Exact discrete optimum** by enumeration (16,384 plans, under a second). How many plans are feasible? How many are optimal?
-- **Continuous optimum**, your upper bound: run `complete_plan` on every operating mode, then refine crude amounts and cut temperatures continuously (fine grid or an NLP solver; `complete_plan` accepts any `Plan`). Report the **discretization gap** = (continuous − discrete) / continuous.
-- **One heuristic** (random search, simulated annealing, ...): how many plan evaluations does it need to find the optimum with ≥ 90% probability (repeat runs)?
+- **Actual table preprocessing:** 2,048 `complete_plan` calls.
+- **Actual explicit validation:** additional calls in the stage-validation, HDS and continuous-reference cells.
+- **Sampling:** histogram/array table lookups, with zero new LP solves for those lookups.
+- **LP-equivalent distinct modes:** 420 up to the saved Classiq first-hit batch and an empirical 90th percentile of 700 up to a first hit in the twin study. These are cache-work proxies, not additional LP solves actually performed online.
 
-**Done when** you have three numbers (discrete optimum, continuous optimum, heuristic evaluations) and a feasibility count. This is the bar the quantum methods are measured against.
+In the attached version of `refinery.py`, each `complete_plan` invocation calls `scipy.optimize.linprog` once and evaluates its base and completed plans internally. Counts of external `evaluate` calls do not include those internal evaluations. Preserve the evaluator version when reporting this relationship. The random-search “1,843 LP” entry in the notebook is an approximate distinct-mode reference, not an independently measured LP-call percentile.
 
-**Go further:** discretization gap vs. bits per variable (1, 2, 3 bits); a second heuristic; a plot of the margin landscape.
+## 8. Main Intermediate results
 
-### Level 1 · Easy (required, quantum)
-On `easy`, 14 plan qubits:
-- **Encode** a plan as quantum variables (e.g. a `QStruct` of `QNum` levels) and write the margin as a plain-Python function usable both in Qmod and on measured results.
-- **Constraints:** gate the cost with `control(...)` on a feasibility check, or use penalties. A straightforward arithmetic implementation of the sulphur specs does **not** fit in 28 qubits; how you encode them is part of the challenge.
-- **QAOA:** cost layer `phase(-cost(v), gamma)`, mixer `RX(beta)` on every qubit, parameters tuned in a classical loop (`ExecutionSession`).
-- **Grover search for optimization** (Dürr-Høyer): an oracle marking feasible plans with margin above a threshold *T*; raise *T* each time a better plan is found.
+### Formulations
 
-Implement at least one of the two; implementing both and comparing them scores higher.
+| Reference | Qubits | Encoded choices | Feasible choices | Margin, kEUR | Gap to best continuous reference |
+|---|---:|---:|---:|---:|---:|
+| 2a fully discrete | 17 | 131,072 | 20,616 | 20,375.43 | 1.77% |
+| 2b mode + LP | 11 | 2,048 | 1,349 | 20,612.12 | 0.63% |
+| Best continuous solution found | — | — | — | 20,742.26 | Reference |
 
-**Benchmark (required).** Same instance, same metrics for every method, classical and quantum:
-1. **Queries to the optimum** (found with ≥ 90% probability, over repeated runs): plans evaluated (enumeration, your heuristic), oracle calls (Grover), shots (QAOA: training + final).
-2. **Scaling:** repeat at three sizes by fixing variables at level 0: N = 2^10 (fix `import` and `hydrocracker_share`), 2^12 (fix `import`), 2^14 (full). Plot queries vs. N on log-log axes, fit the slope, and compare with theory (N for exhaustive search, √N for Grover; no proven rate for QAOA).
-3. **Quality vs. effort:** P(feasible), P(optimal) and gap to the optimum vs. QAOA layers p or Grover iterations.
-4. **Resources per size:** width, depth and two-qubit gates from synthesis.
+The numerical continuous value is not a certified global upper bound. Both encoded optima select operating mode `11100100111`: A=180 kt, C=160 kt on CDU-2, T_A=355 °C, T_C=345 °C and HDS severity 1. Continuous completion chooses premium/standard pool shares about 0.1980/0.8020 and imports 50 kt. The discrete plan uses its own grid values. No 17-qubit quantum run is present in the uploaded evidence.
 
-**When is each method relevant?** For QAOA and for Grover search (also the one you did not implement), state briefly: what is proven and what is only measured, what the circuit needs (oracle, depth, number of shots), and on which kind of hardware the method could pay off (today's noisy devices or fault-tolerant machines). Use your scaling plot as evidence.
+### QAOA quality and resources
 
-**Done when** your quantum method returns a feasible plan and the four benchmark items are done for it.
+| QAOA stage | Cumulative shots | Final P(feasible) | Final P(optimal) | Synthesized width | Depth | Two-qubit gates |
+|---|---:|---:|---:|---:|---:|---:|
+| p=1 | 2,500 | 0.655 | 0.002 | 11 | 4,069 | 2,046 |
+| p=2 | 5,000 | 0.739 | 0.004 | 11 | 8,135 | 4,092 |
+| p=3 | 7,500 | 0.757 | 0.007 | 11 | 12,201 | 6,138 |
 
-**Go further:** CVaR objective; warm starts and parameter transfer between layers; your Grover iteration schedule vs. Dürr-Høyer theory; alternative near-optimal plans from the final sample.
+Each final fraction uses 1,000 final shots at that stage. All stages found the mixed optimum. Resource rows refer to each separately synthesized layer count; sampling reused the padded p=3 program. The 100-run twin mean optimum frequencies increase to about 5.6, 11.8 and 18.4 times the uniform 1/2,048 reference. These are sampling measurements after full table construction, not an end-to-end acceleration.
 
-### Level 2 · Intermediate (recommended)
-On `intermediate`: the `easy` crudes on two CDUs, plus the Diesel HDS, with Moeve's calibration (more sulphurous crudes, a smaller CDU-1). The HDS inlet sulphur is not given: it follows from your crudes, cut temperatures and swing-cut routing, so a higher cut temperature gives more diesel but also sends more sulphur to the HDS. Two tracks; do at least one, ideally both and compare.
+The shallow VQE's 10 two-qubit gates and the three-layer QAOA's 6,138 gates illustrate the depth trade-off. Their reward normalizations, alpha values, optimizers and total budgets differ, so their final frequencies are not a controlled head-to-head algorithm ranking.
 
-**How do you put a nonlinear unit into a quantum algorithm?** Three options, each with a cost:
-(a) **coherent arithmetic** of exp and fractional powers: exact but far too wide for today's simulators (estimate its resources);
-(b) **compile** the equation over its discrete inputs (crudes, temperatures, severity) into a lookup or into feasible "boxes" of plans;
-(c) **evaluate it classically** for each sample (hybrid). Say which you chose and what it would cost at scale.
+## 9. Outputs and persistence
 
-- **2a · Discrete (17 qubits):** severity is one more 2-qubit variable, crude C's CDU one more bit. Run your Level 1 method with the HDS in the cost and the specs.
-- **2b · Mixed-integer (11 qubits):** the operating mode on qubits, `complete_plan` for the rest. A loop that scores samples (`ExecutionSession.estimate_cost`) calls it directly; a QAOA phase layer needs a coherent cost, so tabulate the LP value of all 2,048 modes (about a second) and say it is a simulator shortcut. Plan for synthesis time: in our tests one QAOA layer with the tabulated cost was about 9,500 two-qubit gates and took 10 to 20 minutes to synthesize, so synthesize once with parameters and start with p ≤ 2.
-
-**Benchmark.** The Level 1 metrics (queries, quality vs. effort, resources) for each track you run, plus **classical LP calls** for 2b. If you run both tracks, compare them: qubits, classical work, gap to the continuous optimum, and whether they find the same operating mode. Add the Level 2 points to your Level 1 scaling plot.
-
-**Done when** at least one track returns a feasible plan and its benchmark is done.
-
-**Go further:** finer intervals for the continuous variables (3 bits) vs. the LP route: gap vs. qubits; continuous variables as extra classical parameters in the variational loop, optimized together with γ, β; feasibility-preserving mixers; synthesize option (a) for one spec and report width and depth.
-
-### Level 3 · Full-on (open)
-**3a · The bigger plant.** On `full_on`: three crudes, two CDUs, the HDS, with Moeve's calibration. The **mixed-integer** encoding (16 qubits) fits the simulator. The **fully discrete** one (22 plan qubits) plus constraint machinery goes beyond what you can train this weekend (in our tests a similar circuit needed about 27 qubits and about 40,000 two-qubit gates and did not finish), so for it report synthesized resources, not runs. **Benchmark:** the Level 1 metrics for what you run, synthesized resources for what you cannot, and a check of whether the measured point follows the slope you fitted at Levels 1 and 2.
-
-**3b · Moeve's open challenge.** An open question from the Moeve team on their full *Refinery Horizon* case (five crudes, three CDUs and VDUs, three pools, conversion units, nine products, all continuous): how would you bring this planning problem, or a meaningful part of it, to a quantum computer? Choose your own scope, formulation and simplifications (for example, discrete cut temperatures and HDS severity with continuous flows, as in Level 2b), explain them, and estimate the resources and when the approach could become relevant. There is no fixed deliverable: we want to see what you come up with.
-
-**Go further:** quantum amplitude estimation of the margin risk of your plan under price uncertainty; a quantum branch-and-bound cost estimate from a classical solver's node count; certifying the global optimum; your own formulation or decomposition.
-
-## Working Environment
-This challenge runs on the **Classiq platform** (Python SDK and the Classiq AI tool); registered participants get access for the weekend. Everything runs on simulators, with **no quantum hardware access** required.
-
-**Setup**
-1. Python 3.10–3.13, then `pip install classiq numpy scipy pandas matplotlib`.
-2. Log in once: `python -c "import classiq; classiq.authenticate()"` and follow the link.
-3. Run `starter.ipynb` top to bottom.
-
-**Provided files**
-
-| File | What it is |
+| Path | Producer / contents |
 |---|---|
-| `data/easy.json`, `data/intermediate.json`, `data/full_on.json` | The instances, with both encodings |
-| `refinery.py` | The evaluator: `evaluate(instance, plan)` returns margin, flows, qualities and violated constraints; `decode(instance, bits, mode)` turns a bitstring into a plan; `complete_plan(instance, mode)` solves the continuous LP; `hds_outlet(...)` is the HDS model |
-| `starter.ipynb` | A tour of the files: plants, encodings, evaluation, HDS, mixed-integer completion, counting evaluations |
-| Moeve's full case document | For Level 3b (link to follow) |
+| `matched_benchmarks/baseline_references.csv` | Exported Easy references |
+| `matched_benchmarks/sa_first_hit_reference.csv` | Easy tuned annealing's first-hit statistic |
+| `matched_benchmarks/qaoa/matched_results.csv` | Easy matched QAOA rows, if the benchmark finishes |
+| `matched_benchmarks/cvar_vqe/matched_results.csv` | Easy matched VQE rows and shared classical references |
+| `matched_benchmarks/comparison_summary.csv` | Combined Easy report |
+| `matched_benchmarks/comparison_gap.png` | Easy best-overall comparison |
+| `level2_results/*_reference.json`, `*_reference_table.csv` | Intermediate VQE workflow's enumeration references |
+| `level2_results/<mode>/vqe_seed*/` | Intermediate VQE histories, histograms, resources and summaries |
+| `level2_results/level2_comparison.csv` | Intermediate VQE/classical comparison |
+| `level2_results/scaling_points.csv` | Intermediate QAOA notebook's Level 2 first-hit points |
 
-**Compute budget.** The Classiq simulators handle **28 qubits in total**, including auxiliary qubits. Measured on the Classiq simulator (1,000 shots per evaluation):
+The Intermediate QAOA notebook does not export all its runtime objects as JSON/CSV. Preserve its executed `.ipynb` and separately export detailed logs before closing the kernel if you need to audit individual runs. The historical `level2_submission.md` remains useful evidence for VQE, but this README and `intermediate.ipynb` describe the added QAOA work.
 
-| Run | Time |
+Keep raw histograms and summaries alongside code in the final team submission. Successful execution outputs are evidence; a configured switch, figure placeholder or incomplete CSV is not. Do not commit account credentials.
+
+## 10. Benchmark definitions and interpretation
+
+| Metric | Reporting rule |
 |---|---|
-| One cost evaluation, shallow circuit, up to 22 qubits | about 2.5 s (mostly overhead) |
-| Same at 24 / 26 qubits | about 4 s / 7.5 s |
-| One cost evaluation, Level 1 QAOA with constraint gating (18 qubits) | 10–15 s |
-| Level 1 QAOA training run (20–40 evaluations) | 4–6 min |
-| Level 1 Grover threshold search (one job per step) | about 10 min |
-| Synthesis of a Level 1 circuit | under 1 min |
-| Classical: `evaluate` / `complete_plan` | about 7 µs / 0.5 ms per call |
+| Best margin / feasibility | Validate the decoded or completed plan with `refinery.evaluate` |
+| Gap | Name the reference: exact discrete, exact completed-mode value or best continuous found |
+| P(feasible), P(optimal) | Report the final sample separately from all adaptive training outcomes |
+| Quantum effort | Charge training, confirmation and final shots; disclose separate smoke/development runs |
+| Classical effort | Count every logical visit including duplicates; separately report cache misses |
+| LP work | Separate table building, actual online completion, explicit validation and LP-equivalent proxies |
+| Q90 | Repeated-run first-hit percentile, or theoretical probability budget; label the source |
+| First successful quantum batch | Charge the whole batch; histogram outputs have no within-job ordering |
+| Resources | Measured width/depth/two-qubit gates, identified by circuit and layer count |
+| Runtime | State whether it includes synthesis, queueing, LPs, scoring and metric requests |
 
-Depth and gate count, not width, set the time below about 24 qubits. **Iterate fast:** develop with 100–200 shots and use 1,000+ only for final numbers; tune angles on `easy` and transfer them; precompute classical cost tables for small instances (and say it is a simulator shortcut); plan your Grover thresholds, since each step is a job.
+Cached classical timing is not the timing of evaluating every repeated candidate from scratch. First-hit distributions measured on one instance do not establish asymptotic complexity. Mixed and fully discrete encodings have different decision spaces; raw qubit count alone does not measure difficulty.
 
-## Documentation Requirement
-Your write-up should include your model and encodings, your classical and quantum workflows, the **benchmark outputs** of each level you completed (plots and the when-is-each-method-relevant discussion), what is asymptotic and what is a simulator shortcut (e.g. an oracle built from a precomputed table), and the **results table**, one row per level and method:
+## 11. Coverage against the challenge
 
-| Column | Definition |
+| Requirement | Evidence / remaining work |
 |---|---|
-| Level, method | e.g. "1, QAOA p=2", "2b, CVaR-VQE + LP" |
-| Best plan, feasible | Bitstring and margin (kEUR), checked with `refinery.evaluate` |
-| Gap to optimum | (best known optimum − your margin) / best known optimum; say which optimum (discrete or continuous) |
-| P(feasible), P(optimal) | Share of feasible and optimal plans in your final sample |
-| Queries to solution | Classical: evaluations. Grover: oracle calls. QAOA: training shots + final shots |
-| Classical LP calls | Mixed-integer runs only |
-| Width / depth / 2-qubit gates | From synthesis (`get_transpiled_circuit_metrics`) |
+| Level 0 references and a repeated heuristic | Recorded in `baselines.ipynb`, including feasibility and numerical-reference qualifications |
+| Level 1 feasible quantum plan | Recorded Easy QAOA/VQE pilots |
+| Level 1 full benchmark | Saved evidence is incomplete: matched QAOA results, three-size quantum Q90/scaling fit and quality-versus-layer coverage are not all present |
+| Level 2b feasible plan and resources | Demonstrated by both shallow VQE and table-phase QAOA |
+| Level 2b repeated first-hit and effort study | QAOA twin study plus separate Classiq run, with preprocessing and proxy-count qualifications |
+| Level 2a | Classical enumeration and heuristic comparison; no quantum execution |
+| Level 2 points on scaling plot | CSV export exists; merge it into the actual Level 1 plot and explain instance/formulation differences |
+| Level 3 | Not implemented in the supplied evidence |
 
-## Submission
-1. Create a team-named folder with all your code (classical and quantum), notebooks and utilities.
-2. Include a `README.md` linking to your write-up, or the write-up itself, with the results table.
-3. Submit according to the event instructions and deadlines, and give a short final pitch.
+The original README makes benchmark completion part of each level's “done” condition. A feasible plan alone is insufficient. Earlier Level 2 submission files document an executed route, not proof that every event benchmark and cross-level plot is complete. Close the remaining gaps before marking the whole event submission complete.
 
-Make sure your submission is self-contained and reproducible.
+## 12. Known limits and next steps
 
-## Evaluation Criteria
-1. **Correctness (20%)**: Levels 0 and 1 complete; plans and margins agree with `refinery.evaluate`; results are reproducible.
-2. **Quality of Benchmarking (25%)**: the benchmark of each level, done fairly (same instance and metrics for every method, discretization error kept apart from optimization error).
-3. **Technical Depth (25%)**: encodings, constraint handling, the nonlinear unit, integer + continuous handling, circuit resources.
-4. **Scale & Creativity (15%)**: Levels 2 and 3 (including Moeve's open challenge), Go further items, and original ideas and approaches.
-5. **Write-up & Pitch (15%)**: clear, honest, well presented.
+- Table-phase QAOA needs all 2^n objective values and approximately 2^n−2 CX gates per layer in this implementation. It does not scale as an end-to-end solution method.
+- The classical LP decomposition avoids that table in shallow VQE, but its sample distribution still needs to justify its cost against strong classical searches.
+- The original physical-neighbor annealer, the Intermediate bit-flip annealer and the transferred Level 0 annealer are different baselines. Keep their settings and tuning histories explicit.
+- The continuous reference searches provide feasible numerical solutions, not global certificates. HDS nonlinearity, routing and input ranges matter.
+- Hyperparameters chosen on the same instance and exact-distribution diagnostics are research aids with excluded tuning costs, not free oracle access.
+- Complete the Easy three-size benchmark before fitting or interpreting a cross-level slope. Do not fit one slope across unrelated formulations as evidence of an algorithmic rate.
+- Add independent Classiq repetitions and preserve backend/SDK metadata. The twin study supports ideal-simulator sampling behavior, not physical-device performance.
 
-Levels 0 and 1 are the entry ticket. What separates teams is the honesty of the comparison and how far the method scales.
+## References
 
-## Key Insight
-This challenge is **not** about beating industrial solvers: a classical solver handles these plants in seconds. It is about understanding **how operating decisions map to qubits**, **why constraints and nonlinear units are the hard part**, **what continuous variables cost** in a quantum workflow, and **when quantum search reduces the number of queries**, and when that matters.<br>
-Good luck, and happy hacking!
+- [Original challenge specification](docs/challenge_reference.md).
+- [CVaR for variational optimization](https://doi.org/10.22331/q-2020-04-20-256), Barkoutsos et al., Quantum 4, 256 (2020).
+- [QAOA](https://arxiv.org/abs/1411.4028), Farhi et al. (2014).
+- [Dürr–Høyer minimum finding](https://arxiv.org/abs/quant-ph/9607014), for the theoretical oracle-query comparison. This project does not implement that algorithm.
 
-## Differences from Moeve's Full Case
-
-| Moeve's *Refinery Horizon* | This challenge |
-|---|---|
-| 5 crudes, 3 CDUs, 3 VDUs | 2–3 crudes, 1–2 CDUs, no VDUs |
-| Swing cuts at 3 boundaries per crude | ADO/Residue boundary only; the other two fixed at 50/50 |
-| 3 intermediate pools | 1 distillate pool |
-| Kero-HDS on kerosene | Diesel HDS on the distillate pool, same equations |
-| Gasoline conversion, hydrocracker, thermal cracker modelled | Fixed netbacks: light products 600, hydrocracker feed 500, residue 320 EUR/t |
-| 9 products, min and max sales | 2 diesel grades, max sales only |
-| Imported Premium Diesel at 600 EUR/t | 695 EUR/t, so importing is not a free arbitrage against the 700 EUR/t product |
-| All decisions continuous | Discrete, or mixed-integer (operating mode discrete, blending continuous) |
-
-## Glossary
-**CDU**: crude distillation unit. **ADO**: atmospheric diesel oil, the diesel cut. **Swing cut**: slice at the border of two cuts; the cut temperature decides where it goes. **Sweet / sour**: low / high sulphur. **Cetane**: diesel ignition quality (higher is better). **S**: sulphur, % by mass. **HDS**: hydrodesulphurization unit, removes sulphur with hydrogen. **Severity**: how hard the HDS is run. **Hydrocracker**: unit breaking heavy oil into lighter products; here, the low-value outlet of the pool. **Pooling**: mixing streams in a shared tank before blending. **kt**: 1,000 tonnes.
-
-## Useful Links
-- [Classiq QAOA](https://github.com/Classiq/classiq-library/blob/main/algorithms/search_and_optimization/QAOA/qaoa.ipynb): the reference QAOA pattern in Qmod.
-- [Algorithm design with Qmod, Part II](https://github.com/Classiq/classiq-library/blob/main/tutorials/workshops/algo_design_QCE_tutorial/algo_design_QCE_tutorial_part_II.ipynb): knapsack with penalties vs. a hard constraint gated with `control`.
-- [Grover's search](https://github.com/Classiq/classiq-library/blob/main/algorithms/search_and_optimization/grover/grover.ipynb): includes a threshold oracle for an optimization problem.
-- [Grover mixers for QAOA](https://github.com/Classiq/classiq-library/blob/main/algorithms/search_and_optimization/grover_mixer_qaoa/gm_qaoa.ipynb): QAOA that stays in the feasible space.
-- [Arithmetic expressions](https://github.com/Classiq/classiq-library/blob/main/tutorials/technology_demonstrations/arithmetic_expressions/arithmetic_expressions.ipynb): how synthesis trades width for depth.
-- [Classiq documentation](https://docs.classiq.io/): [`phase`](https://docs.classiq.io/qmod-reference/language-reference/statements/phase), [quantum arithmetic](https://docs.classiq.io/user-guide/modeling/quantum-numbers-arithmetics), [`grover_operator`](https://docs.classiq.io/qmod-reference/library-reference/open-library-functions/grover_operator/grover_operator), [`ExecutionSession`](https://docs.classiq.io/user-guide/execution/ExecutionSession), [synthesis constraints](https://docs.classiq.io/user-guide/synthesis/constraints), [simulator limits](https://docs.classiq.io/user-guide/execution/cloud-providers/classiq-backends#supported-backends).
-- [Improved swing-cut modeling](https://elmi.hbku.edu.qa/en/publications/improved-swing-cut-modeling-for-planning-and-scheduling-of-oil-re/) (Menezes, Kelly & Grossmann, 2013): how refineries model swing cuts.
-- [Quantum annealing for pooling and blending](https://psecommunity.org/LAPSE:2025.0403) (Mappas et al., 2025): pooling constraints as a QUBO.
-- [Quantum-classical crude oil scheduling](https://arxiv.org/abs/2604.26459) (Yang et al., 2026): hybrid decomposition with QAOA.
-- [QAOA](https://arxiv.org/abs/1411.4028) (Farhi et al., 2014) and [CVaR for variational optimization](https://arxiv.org/abs/1907.04769) (Barkoutsos et al., 2020).
-- [Dürr-Høyer minimum finding](https://arxiv.org/abs/quant-ph/9607014) (1996) and [Grover Adaptive Search](https://arxiv.org/abs/1912.04088) (Gilliam et al., 2021).
-- [Quantum branch-and-bound](https://arxiv.org/abs/2210.03210) (Chakrabarti et al., 2022) and [beyond quadratic speedups](https://arxiv.org/abs/2011.04149) (Babbush et al., 2021): why error-correction overhead matters for quadratic speedups.
-- Hardware roadmaps, for the when-is-each-method-relevant discussion: [IBM Quantum roadmap](https://www.ibm.com/quantum/technology#roadmap) and its [2025 fault-tolerance announcement](https://thequantuminsider.com/2025/06/10/ibm-offers-roadmap-toward-large-scale-fault-tolerant-quantum-computer/), [Google Quantum AI roadmap](https://quantumai.google/roadmap).
+The contribution is the encoding and decomposition study, measured quantum sampling behavior, and accounting of the work that classical preprocessing and continuous completion still perform.

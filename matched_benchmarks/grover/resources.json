@@ -2,28 +2,69 @@
   {
     "n": 10,
     "iterations": 1,
-    "width": null,
-    "depth": null,
-    "two_qubit_gates": null,
-    "status": "failed",
-    "error": "\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated by a non-permutation operation inside the 'within' block.\n\t\tat ipynb cell line 155 character 47\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated inside the 'apply' block.\n\t\tat ipynb cell line 156 character 33\n\nError identifier: EDE16C383-96B9-4496-9AEA-C0D7B40CADD6.\nIf you need further assistance, please reach out on our Community Slack channel at: https://short.classiq.io/join-slack or open a support ticket at: https://classiq-community.freshdesk.com/support/tickets/new"
+    "width": 23,
+    "depth": 4087,
+    "two_qubit_gates": 4162,
+    "status": "measured",
+    "count_ops": {
+      "cx": 4162,
+      "rz": 1348,
+      "u": 673,
+      "u3": 573,
+      "p": 414,
+      "s": 61,
+      "u2": 57,
+      "h": 41,
+      "t": 18,
+      "tdg": 17,
+      "u1": 12,
+      "x": 2
+    },
+    "unclassified_operations": []
   },
   {
     "n": 12,
     "iterations": 1,
-    "width": null,
-    "depth": null,
-    "two_qubit_gates": null,
-    "status": "failed",
-    "error": "\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated by a non-permutation operation inside the 'within' block.\n\t\tat ipynb cell line 155 character 47\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated inside the 'apply' block.\n\t\tat ipynb cell line 156 character 33\n\nError identifier: EBD593C0C-61BC-4F63-AB2F-AADF84FF68B7.\nIf you need further assistance, please reach out on our Community Slack channel at: https://short.classiq.io/join-slack or open a support ticket at: https://classiq-community.freshdesk.com/support/tickets/new"
+    "width": 25,
+    "depth": 7232,
+    "two_qubit_gates": 5906,
+    "status": "measured",
+    "count_ops": {
+      "cx": 5906,
+      "rz": 2218,
+      "u": 673,
+      "u3": 573,
+      "p": 413,
+      "u2": 67,
+      "s": 61,
+      "h": 41,
+      "t": 22,
+      "tdg": 21,
+      "u1": 15,
+      "x": 2
+    },
+    "unclassified_operations": []
   },
   {
     "n": 14,
     "iterations": 1,
-    "width": null,
-    "depth": null,
-    "two_qubit_gates": null,
-    "status": "failed",
-    "error": "\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated by a non-permutation operation inside the 'within' block.\n\t\tat ipynb cell line 155 character 47\n\tThe 'within-apply' uncomputation at ipynb cell line 155 character 12 is unsafe because the allocated or dependent variables 'x' and 'y' are mutated inside the 'apply' block.\n\t\tat ipynb cell line 156 character 33\n\nError identifier: ECA40FBE7-7ED8-4532-A42F-8511D3CA5AF7.\nIf you need further assistance, please reach out on our Community Slack channel at: https://short.classiq.io/join-slack or open a support ticket at: https://classiq-community.freshdesk.com/support/tickets/new"
+    "width": 27,
+    "depth": 14007,
+    "two_qubit_gates": 16950,
+    "status": "measured",
+    "count_ops": {
+      "cx": 16950,
+      "u": 6590,
+      "u3": 5596,
+      "rz": 2256,
+      "s": 534,
+      "p": 489,
+      "u1": 134,
+      "u2": 77,
+      "h": 41,
+      "t": 26,
+      "tdg": 25
+    },
+    "unclassified_operations": []
   }
 ]

@@ -17,7 +17,7 @@
   "reference_preprocessing_evaluations": 4096,
   "upstream_quality_cases": 256,
   "classical_LP_calls": 0,
-  "wall_seconds": 0.009549069996865,
+  "wall_seconds": 0.009615316000008534,
   "final_threshold_kEUR": 13977.333333333316,
   "final_iterations": 2,
   "reference_source": "official refinery evaluation",
